@@ -1,0 +1,103 @@
+name: Real Drive Pakistan - Android Builds
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Export APK and AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+      - name: Set up Godot and matching export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Verify toolchain
+        run: |
+          godot --version
+          java -version
+          sdkmanager --list_installed
+
+      - name: Create temporary CI debug signing key
+        run: |
+          mkdir -p "$RUNNER_TEMP/android-signing"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/android-signing/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Import Godot project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export installable debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-signing/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          godot --headless --path . \
+            --export-debug "Android APK" \
+            build/RealDrivePakistan-debug.apk
+
+      - name: Export debug Android App Bundle
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-signing/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          godot --headless --path . \
+            --export-debug "Android AAB" \
+            build/RealDrivePakistan-debug.aab
+
+      - name: Verify exported files
+        run: |
+          test -s build/RealDrivePakistan-debug.apk
+          test -s build/RealDrivePakistan-debug.aab
+          ls -lh build/
+
+      - name: Upload APK and AAB for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealDrivePakistan-Android-Builds
+          path: |
+            build/RealDrivePakistan-debug.apk
+            build/RealDrivePakistan-debug.aab
+          if-no-files-found: error
+          retention-days: 14
