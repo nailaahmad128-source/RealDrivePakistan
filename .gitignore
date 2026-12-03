@@ -1,0 +1,22 @@
+# Godot generated files
+.godot/
+.import/
+.export/
+export.cfg
+export_presets.cfg
+
+# Build outputs
+build/
+*.apk
+*.aab
+
+# Android signing secrets
+*.keystore
+*.jks
+key.properties
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
