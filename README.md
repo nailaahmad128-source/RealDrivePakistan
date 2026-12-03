@@ -48,3 +48,8 @@ The project has not been run in the Godot editor or on a physical Android device
 8. Add driver/passenger customization and screen recording with Android consent.
 9. Add ads only after gameplay and privacy review.
 10. Configure Android export templates, signing and Play Store testing.
+
+
+## Stage 2 environment block
+
+The current prototype adds procedural Pakistan-inspired village houses, roadside trees, street-lamp poles, and distant low-poly mountain forms. These are greybox/prototype assets, not final photorealistic art. Street lights are currently visual fixtures; night-time light activation and optimized baked lighting are planned for a later pass.
