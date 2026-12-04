@@ -14,7 +14,7 @@ jobs:
   android-build:
     name: Export APK and AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout project
@@ -27,16 +27,21 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
-      - name: Install Android SDK packages
+      - name: Install required Android SDK packages
         run: |
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-34" \
-            "build-tools;34.0.0"
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
 
-      - name: Set up Godot and matching export templates
+      - name: Set up Godot and export templates
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
@@ -49,7 +54,7 @@ jobs:
           java -version
           sdkmanager --list_installed
 
-      - name: Create temporary CI debug signing key
+      - name: Create temporary debug signing key
         run: |
           mkdir -p "$RUNNER_TEMP/android-signing"
           keytool -genkeypair -v \
@@ -65,7 +70,7 @@ jobs:
       - name: Import Godot project
         run: godot --headless --editor --path . --quit
 
-      - name: Export installable debug APK
+      - name: Export APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-signing/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
@@ -76,7 +81,7 @@ jobs:
             --export-debug "Android APK" \
             build/RealDrivePakistan-debug.apk
 
-      - name: Export debug Android App Bundle
+      - name: Export AAB
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-signing/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
@@ -92,7 +97,7 @@ jobs:
           test -s build/RealDrivePakistan-debug.aab
           ls -lh build/
 
-      - name: Upload APK and AAB for download
+      - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
         with:
           name: RealDrivePakistan-Android-Builds
